@@ -215,11 +215,73 @@ app.get("/api/me", async (req, res) => {
     }
 });
 
-app.get("/api/admin/dashboard", adminMiddleware, (req, res) => {
-    return res.status(200).json({
-        message: "Welcome To The Admin Dashboard",
-        success: true,
-    });
+app.get("/api/admin/dashboard", adminMiddleware, async (req, res) => {
+    try {
+        const [totalOrders, totalProducts, totalCustomers, revenueData] = await Promise.all([
+            Order.countDocuments(),
+            Product.countDocuments(),
+            User.countDocuments({ role: { $ne: "admin" } }),
+            Order.aggregate([
+                {
+                    $group: {
+                        _id: null,
+                        totalRevenue: { $sum: "$totalAmount" }
+                    }
+                }
+            ])
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            message: "Welcome To The Admin Dashboard",
+            stats: {
+                totalRevenue: revenueData[0]?.totalRevenue || 0,
+                totalOrders,
+                totalProducts,
+                totalCustomers
+            }
+        });
+    } catch (error) {
+        console.error("Dashboard error:", error);
+        return res.status(500).json({
+            message: "Unable to fetch dashboard data"
+        });
+    }
+});
+
+app.get("/api/admin/customers", adminMiddleware, async (req, res) => {
+    try {
+        const customers = await User.find({ role: { $ne: "admin" } })
+            .select("name email mobile createdAt")
+            .sort({ createdAt: -1 });
+
+        const customerIds = customers.map(customer => customer._id);
+        const orders = await Order.find({ user: { $in: customerIds } })
+            .sort({ createdAt: -1 })
+            .select("user shippingAddress");
+
+        const latestOrders = {};
+
+        orders.forEach(order => {
+            const userId = order.user.toString();
+            if (!latestOrders[userId]) latestOrders[userId] = order.shippingAddress;
+        });
+
+        const customersWithAddress = customers.map(customer => {
+            const address = latestOrders[customer._id.toString()];
+            return {
+                ...customer.toObject(),
+                address: address
+                    ? `${address.address}, ${address.city}, ${address.state} - ${address.pincode}`
+                    : ""
+            };
+        });
+
+        return res.status(200).json({ success: true, customers: customersWithAddress });
+    } catch (error) {
+        console.error("Fetch customers error:", error);
+        return res.status(500).json({ message: "Unable to fetch customers" });
+    }
 });
 
 app.get("/api/admin/products", adminMiddleware, async (req, res) => {
@@ -236,16 +298,16 @@ app.get("/api/admin/products", adminMiddleware, async (req, res) => {
     }
 });
 
-app.get("/api/products", async(req, res)=>{
-    try{
-        const products = await Product.find().sort({createdAt: -1});
+app.get("/api/products", async (req, res) => {
+    try {
+        const products = await Product.find().sort({ createdAt: -1 });
         return res.status(200).json({
             products
         });
-    }catch(error){
-        console.error("Public products fetch error:",error);
+    } catch (error) {
+        console.error("Public products fetch error:", error);
         return res.status(500).json({
-            message:"Unable to fetch products"
+            message: "Unable to fetch products"
         });
     }
 });
@@ -287,49 +349,49 @@ app.post("/api/admin/products", adminMiddleware, async (req, res) => {
     }
 });
 
-app.put("/api/admin/products/:id", adminMiddleware, async(req, res)=>{
-    try{
+app.put("/api/admin/products/:id", adminMiddleware, async (req, res) => {
+    try {
         const updatedProduct = await Product.findByIdAndUpdate(
             req.params.id,
             req.body,
             {
-                new:true,
-                runValidators:true
+                new: true,
+                runValidators: true
             }
         );
-        if(!updatedProduct){
+        if (!updatedProduct) {
             return res.status(404).json({
-                message:"Product not found"
+                message: "Product not found"
             });
         }
         res.status(200).json({
-            message:"Product updated successfully",
+            message: "Product updated successfully",
             product: updatedProduct
         });
-    }catch(error){
+    } catch (error) {
         console.error("Update product error:", error);
         res.status(500).json({
-            message:"Unable to update product"
+            message: "Unable to update product"
         });
     }
 });
 
-app.delete("/api/admin/products/:id", adminMiddleware, async(req, res)=>{
-    try{
+app.delete("/api/admin/products/:id", adminMiddleware, async (req, res) => {
+    try {
         const deletedProduct = await Product.findByIdAndDelete(req.params.id);
- if(!deletedProduct){
-    return res.status(404).json({
-        message:"Product not found"
-    });
- }
- res.status(200).json({
-    message:"Product deleted successfully"
- });
-    }catch(error){
-        console.error("Delete product error:", error),
-        res.status(500).json({
-            message:"Unable to delete product"
+        if (!deletedProduct) {
+            return res.status(404).json({
+                message: "Product not found"
+            });
+        }
+        res.status(200).json({
+            message: "Product deleted successfully"
         });
+    } catch (error) {
+        console.error("Delete product error:", error),
+            res.status(500).json({
+                message: "Unable to delete product"
+            });
     }
 });
 

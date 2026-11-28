@@ -1,30 +1,37 @@
 import { useState, useEffect } from "react";
 
 function AdminOrders() {
-    const [ orders, setOrders ] = useState([]);
-    const [ loading, setLoading ] = useState(true);
-    const [ error, setError ] = useState("");
+    const [orders, setOrders] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
     useEffect(() => {
         const fetchOrders = async () => {
             try {
                 const response = await fetch("http://localhost:5000/api/admin/orders", {
-                    credentials: "include",
+                    credentials: "include"
                 });
                 const data = await response.json();
 
-                if (!response.ok) {
-                    throw new Error(data.message || "Unable to fetch orders");
-                }
-                setOrders(Array.isArray(data.orders) ?  data.orders : []);
+                if (!response.ok) throw new Error(data.message || "Unable to fetch orders");
+                setOrders(Array.isArray(data.orders) ? data.orders : []);
             } catch (error) {
                 setError(error.message);
             } finally {
                 setLoading(false);
             }
         };
+
         fetchOrders();
     }, []);
+
+    const formatPrice = (price) => {
+        return new Intl.NumberFormat("en-IN", {
+            style: "currency",
+            currency: "INR",
+            maximumFractionDigits: 2
+        }).format(Number(price) || 0);
+    };
 
     return (
         <div>
@@ -44,26 +51,25 @@ function AdminOrders() {
                     <tbody>
                         {loading ? (
                             <tr>
-                                <td colSpan="5" className="p-6 text-center text-gray-500">No orders available</td>
+                                <td colSpan="5" className="p-6 text-center text-gray-500">Loading orders...</td>
                             </tr>
                         ) : error ? (
                             <tr>
                                 <td colSpan="5" className="p-6 text-center text-red-500">{error}</td>
                             </tr>
-                        ) :
-                        !orders || orders.length === 0 ? (
+                        ) : orders.length === 0 ? (
                             <tr>
                                 <td colSpan="5" className="p-6 text-center text-gray-500">No Orders Available</td>
                             </tr>
                         ) : (
-                            orders.map((order) => (
+                            orders.map(order => (
                                 <tr key={order._id} className="border-t">
                                     <td className="p-4">{order._id}</td>
                                     <td className="p-4">
                                         <div>{order.shippingAddress?.name || order.user?.name || "N/A"}</div>
                                         <div className="text-sm text-gray-500">{order.shippingAddress?.email || order.user?.email || ""}</div>
                                     </td>
-                                    <td className="p-4">{Number(order.totalAmount).toFixed(2)}</td>
+                                    <td className="p-4">{formatPrice(order.totalAmount)}</td>
                                     <td className="p-4">{order.paymentMode?.toUpperCase()}</td>
                                     <td className="p-4">{order.orderStatus}</td>
                                 </tr>

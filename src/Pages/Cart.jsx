@@ -1,13 +1,12 @@
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../Context/CartContext";
+import { formatPrice } from "../Utils/Currency";
 
 function Cart() {
     const { cartItems, addToCart, removeFromCart, decreaseQuantity, deleteFromCart } = useCart();
     const navigate = useNavigate();
-
     const totalItems = cartItems.reduce((total, item) => total + item.quantity, 0);
     const totalPrice = cartItems.reduce((total, item) => total + item.price * item.quantity, 0);
-
     const totalOriginalPrice = cartItems.reduce((total, item) => {
         const discount = item.discountPercentage || 0;
         const originalPrice = discount > 0 ? item.price / (1 - discount / 100) : item.price;
@@ -47,6 +46,7 @@ function Cart() {
                             <div className="bg-white rounded-xl p-3 sm:p-5 shadow-md">
                                 {cartItems.map((product, index) => {
                                     const discount = product.discountPercentage || 0;
+                                    const currency = product.currency || "USD";
                                     const originalPrice = discount > 0
                                         ? product.price / (1 - discount / 100)
                                         : product.price;
@@ -75,13 +75,13 @@ function Cart() {
 
                                                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-3">
                                                         <span className="font-bold text-sm sm:text-base text-gray-900">
-                                                            ${product.price.toFixed(2)}
+                                                            {formatPrice(product.price, currency)}
                                                         </span>
 
                                                         {discount > 0 && (
                                                             <>
                                                                 <span className="text-xs sm:text-sm text-gray-400 line-through">
-                                                                    ${originalPrice.toFixed(2)}
+                                                                    {formatPrice(originalPrice, currency)}
                                                                 </span>
 
                                                                 <span className="text-xs sm:text-sm text-orange-600 font-semibold">
@@ -145,7 +145,7 @@ function Cart() {
                                         Total MRP
                                     </span>
                                     <span className="shrink-0">
-                                        ${totalOriginalPrice.toFixed(2)}
+                                        {formatPrice(totalOriginalPrice, "USD")}
                                     </span>
                                 </div>
 
@@ -154,7 +154,7 @@ function Cart() {
                                         Discount on MRP
                                     </span>
                                     <span className="text-green-600 shrink-0">
-                                        -${totalDiscount.toFixed(2)}
+                                        -{formatPrice(totalDiscount, "USD")}
                                     </span>
                                 </div>
 
@@ -171,12 +171,13 @@ function Cart() {
                             <div className="border-t mt-5 pt-5 flex justify-between gap-3 font-bold text-base">
                                 <span>Total Amount</span>
                                 <span className="shrink-0">
-                                    ${totalPrice.toFixed(2)}
+                                    {formatPrice(totalPrice, "USD")}
                                 </span>
                             </div>
 
                             <button
-                                type="button" onClick={()=> navigate("/shipping")}
+                                type="button"
+                                onClick={() => navigate("/shipping")}
                                 className="w-full bg-purple-600 text-white font-semibold py-3 rounded-md mt-6 hover:bg-purple-700 transition"
                             >
                                 PLACE ORDER
@@ -192,5 +193,4 @@ function Cart() {
         </div>
     );
 }
-
 export default Cart;

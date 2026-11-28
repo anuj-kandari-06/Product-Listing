@@ -7,6 +7,7 @@ export function CartProvider({ children }) {
     const [cartItems, setCartItems] = useState([]);
     const [wishlistItems, setWishlistItems] = useState([]);
     const [userId, setUserId] = useState(null);
+    const [currentUser, setCurrentUser] = useState(null);
     const [dataLoaded, setDataLoaded] = useState(false);
     const loadRequestId = useRef(0);
     const clearCart = () => {
@@ -26,14 +27,17 @@ export function CartProvider({ children }) {
                 if (!meResponse.ok) {
                     if (active && requestId === loadRequestId.current) {
                         setUserId(null);
+                         setCurrentUser(null);
                         setCartItems([]);
                         setWishlistItems([]);
                         setDataLoaded(true);
+                       
                     }
                     return;
                 }
                 const meData = await meResponse.json();
                 const loggedInUserId = meData.user?.id;
+                setCurrentUser(meData.user);
 
                 if (!loggedInUserId) {
                     throw new Error("User ID not found");
@@ -52,6 +56,7 @@ export function CartProvider({ children }) {
                     setWishlistItems(Array.isArray(data.wishlistItems) ? data.wishlistItems : []);
                     setUserId(loggedInUserId);
                     setDataLoaded(true);
+                  
                 }
             } catch (error) {
                 console.error("Cart loading error:", error);
@@ -143,7 +148,7 @@ export function CartProvider({ children }) {
         );
     };
     return (
-        <CartContext.Provider value={{cartItems,addToCart,removeFromCart,decreaseQuantity,wishlistItems,toggleWishlist,clearCart,}}>
+        <CartContext.Provider value={{ cartItems, addToCart, removeFromCart, decreaseQuantity, wishlistItems, toggleWishlist, clearCart, currentUser, dataLoaded }}>
             {children}
         </CartContext.Provider>
     );

@@ -18,6 +18,7 @@ import AdminProducts from "./admin/AdminProducts";
 import AdminOrders from "./admin/AdminOrders";
 import AdminCustomers from "./admin/AdminCustomers";
 import AdminCategories from "./admin/AdminCategories";
+import AdminRoute from "./admin/AdminRoute";
 
 
 function AppLayout() {
@@ -41,7 +42,7 @@ function AppLayout() {
         <Route path="/order-success" element={<OrderSuccess />} />
         <Route path="/my-orders" element={<MyOrders />} />
 
-        <Route element={<AdminLayout />}>
+        <Route element={<AdminRoute><AdminLayout/></AdminRoute>}>
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/products" element={<AdminProducts/>} />
           <Route path="/admin/orders" element={<AdminOrders/>}/>

@@ -4,6 +4,7 @@ import { Helmet } from "react-helmet-async";
 import Toast from "./Toast";
 import { useCart } from "../Context/CartContext";
 import { getRelatedProducts } from "../data/relatedProducts";
+import { formatPrice } from "../Utils/Currency";
 
 function ProductDetails() {
     const { slug } = useParams();
@@ -12,6 +13,7 @@ function ProductDetails() {
     const [selectedImage, setSelectedImage] = useState("");
     const [quantity, setQuantity] = useState(1);
     const [cartMessage, setCartMessage] = useState("");
+    const [priceCurrency, setPriceCurrency] = useState("USD");
     const { addToCart, wishlistItems, toggleWishlist } = useCart();
     const isWishlisted = wishlistItems.some((item) => item.id === products?.id);
 
@@ -56,6 +58,7 @@ function ProductDetails() {
                             discountPercentage: item.discountPercentage || 0
                         }));
                     setProduct(product);
+                    setPriceCurrency("INR");
                     setRelatedProducts(related);
                     setSelectedImage(product.images[0] || product.thumbnail);
                     return;
@@ -66,6 +69,7 @@ function ProductDetails() {
                 );
                 if (product) {
                     setProduct(product);
+                    setPriceCurrency("USD");
                     setSelectedImage(product.images[0] || product.thumbnail);
                     setRelatedProducts(
                         getRelatedProducts(product, dummyProducts)
@@ -81,7 +85,6 @@ function ProductDetails() {
         };
         fetchProduct();
     }, [slug]);
-
 
     if (products === null) {
         return (
@@ -142,14 +145,14 @@ function ProductDetails() {
                     <div className="mt-5">
                         <div className="mt-5 flex flex-wrap items-center gap-3">
                             <span className="text-3xl font-bold text-blue-600">
-                                ${products.price}
+                                {formatPrice(products.price, priceCurrency)}
                             </span>
                             <span className="rounded-md bg-red-100 px-2 py-1 text-sm font-semibold text-red-600">
                                 {products.discountPercentage}% OFF
                             </span>
                         </div>
                         <p className="mt-1 text-gray-400 line-through">
-                            ${(products.price / (1 - products.discountPercentage / 100)).toFixed(2)}
+                            {formatPrice(products.price / (1 - products.discountPercentage / 100), priceCurrency)}
                         </p>
                     </div>
                     <p className="mt-4 break-words text-gray-600">
@@ -237,10 +240,10 @@ function ProductDetails() {
                                             {item.title}
                                         </h3>
                                         <p className="mt-2 font-bold text-blue-600 text-center">
-                                            ${item.price}
+                                            {formatPrice(item.price, priceCurrency)}
                                         </p>
                                         <p className="mt-1 text-sm text-gray-400 line-through text-center">
-                                            ${(item.price / (1 - item.discountPercentage / 100)).toFixed(2)}
+                                            {formatPrice(item.price / (1 - item.discountPercentage / 100), priceCurrency)}
                                         </p>
                                         <div className="mt-2 text-sm text-gray-800 text-center">
                                             <span><i className="fa-solid fa-star text-yellow-500 mr-2"></i></span>

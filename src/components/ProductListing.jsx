@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import ProductCard from "./ProductCard";
 import { Helmet } from "react-helmet-async";
 import { useSearchParams } from "react-router-dom";
+import { formatPrice, USD_TO_INR } from "../Utils/Currency";
 
 function ProductListing() {
     const [Products, setProducts] = useState([]);
@@ -26,6 +27,12 @@ function ProductListing() {
     const productsPerPage = 12;
     const [isFiltering, setIsFiltering] = useState(false);
 
+    const getPriceInINR = (product) => {
+        return product.currency === "USD"
+            ? product.price * USD_TO_INR
+            : product.price;
+    };
+
     useEffect(() => {
         const fetchProducts = async () => {
             try {
@@ -39,7 +46,10 @@ function ProductListing() {
 
                 if (dummyResponse.ok) {
                     const dummyData = await dummyResponse.json();
-                    dummyProducts = dummyData.products || [];
+                    dummyProducts = (dummyData.products || []).map((product) => ({
+                        ...product,
+                        currency: "USD"
+                    }));
                 }
 
                 if (mongoResponse.ok) {
@@ -47,7 +57,8 @@ function ProductListing() {
                     mongoProducts = (mongoData.products || []).map((product) => ({
                         ...product,
                         id: product._id,
-                        rating: product.rating || 0
+                        rating: product.rating || 0,
+                        currency: "INR"
                     }));
                 }
 
@@ -55,20 +66,28 @@ function ProductListing() {
                 setProducts(allProducts);
 
                 if (allProducts.length > 0) {
-                    const prices = allProducts.map((product) => product.price);
+                    const prices = allProducts.map(getPriceInINR);
                     const lowestPrice = Math.floor(Math.min(...prices));
-                    const highestPrice = Math.max(...prices);
+                    const highestPrice = Math.ceil(Math.max(...prices));
+
                     setMinPrice(lowestPrice);
                     setMaxPrice(highestPrice);
                     setPriceMin(lowestPrice);
                     setPriceMax(highestPrice);
-                    setCategories([...new Set(allProducts.map((product) => product.category))]);
-                    setBrands([...new Set(allProducts.map((product) => product.brand).filter(Boolean))]);
+
+                    setCategories([
+                        ...new Set(allProducts.map((product) => product.category))
+                    ]);
+
+                    setBrands([
+                        ...new Set(allProducts.map((product) => product.brand).filter(Boolean))
+                    ]);
                 }
             } catch (error) {
                 console.error("Products fetch error:", error);
             }
         };
+
         fetchProducts();
     }, []);
 
@@ -77,32 +96,38 @@ function ProductListing() {
         const timer = setTimeout(() => {
             setIsFiltering(false);
         }, 500);
+
         return () => clearTimeout(timer);
     }, [selectedCategories, selectedBrands, priceMin, priceMax]);
 
-    const visibleCategories = [...new Set([...Products.filter((product) => selectedBrands.length === 0 || selectedBrands.includes(product.brand)
-    )
-        .map((product) => product.category),
-    ...selectedCategories,]),].sort();
+    const visibleCategories = [
+        ...new Set([
+            ...Products.filter((product) =>
+                selectedBrands.length === 0 || selectedBrands.includes(product.brand)
+            ).map((product) => product.category),
+            ...selectedCategories
+        ])
+    ].sort();
 
     const visibleBrands = [
         ...new Set([
-            ...Products
-                .filter((product) =>
-                    selectedCategories.length === 0 ||
-                    selectedCategories.includes(product.category)
-                )
+            ...Products.filter((product) =>
+                selectedCategories.length === 0 ||
+                selectedCategories.includes(product.category)
+            )
                 .map((product) => product.brand)
                 .filter(Boolean),
-            ...selectedBrands,
-        ]),
+            ...selectedBrands
+        ])
     ].sort();
 
     const filteredProducts = Products.filter((product) => {
         const matchesSearch = product.title.toLowerCase().includes(Search.toLowerCase());
         const matchesCategory = selectedCategories.length === 0 || selectedCategories.includes(product.category);
         const matchesBrand = selectedBrands.length === 0 || selectedBrands.includes(product.brand);
-        const matchesPrice = product.price >= priceMin && product.price <= priceMax;
+        const priceInINR = getPriceInINR(product);
+        const matchesPrice = priceInINR >= priceMin && priceInINR <= priceMax;
+
         return matchesSearch && matchesCategory && matchesBrand && matchesPrice;
     });
 
@@ -113,34 +138,50 @@ function ProductListing() {
 
     const getPageNumbers = () => {
         const pages = [];
+
         if (totalPages <= 5) {
             for (let i = 1; i <= totalPages; i++) {
                 pages.push(i);
             }
         } else {
             pages.push(1);
+
             if (currentPage > 3) pages.push("...");
-            for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
+
+            for (
+                let i = Math.max(2, currentPage - 1);
+                i <= Math.min(totalPages - 1, currentPage + 1);
+                i++
+            ) {
                 pages.push(i);
             }
+
             if (currentPage < totalPages - 2) pages.push("...");
+
             pages.push(totalPages);
         }
+
         return pages;
     };
 
     const gotToPage = (page) => {
         const nextPage = Math.min(Math.max(1, page), Math.max(1, totalPages));
+
         if (nextPage === currentPage) return;
+
         setIsPageLoading(true);
         setCurrentPage(nextPage);
+
         const params = new URLSearchParams(SearchParams);
+
         if (nextPage === 1) {
             params.delete("page");
         } else {
             params.set("page", String(nextPage));
         }
+
         setSearchParams(params);
+
         setTimeout(() => {
             setIsPageLoading(false);
         }, 500);
@@ -149,7 +190,10 @@ function ProductListing() {
     useEffect(() => {
         const pageFromURL = Number(SearchParams.get("page")) || 1;
         const validPage = Math.min(Math.max(1, pageFromURL), Math.max(1, totalPages));
-        setCurrentPage((previousPage) => previousPage === validPage ? previousPage : validPage);
+
+        setCurrentPage((previousPage) =>
+            previousPage === validPage ? previousPage : validPage
+        );
     }, [SearchParams, totalPages]);
 
     return (
@@ -159,9 +203,11 @@ function ProductListing() {
                 <meta name="description" content="Explore products across different categories and brands at ShopMart. Search, filter and discover products easily." />
                 <meta name="robots" content="index,follow" />
             </Helmet>
+
             <h1 className="mb-6 text-center text-2xl font-bold sm:mb-8 sm:text-3xl">
                 Product Listing
             </h1>
+
             <div className="mb-5 flex justify-center sm:mb-6">
                 <div className="relative w-full max-w-lg">
                     <i className="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
@@ -177,10 +223,12 @@ function ProductListing() {
                     />
                 </div>
             </div>
+
             <div className="mb-4 flex items-center justify-between md:hidden">
                 <p className="text-sm text-gray-600">
                     {filteredProducts.length} products
                 </p>
+
                 <button
                     type="button"
                     onClick={() => setFiltersOpen(!filtersOpen)}
@@ -191,10 +239,12 @@ function ProductListing() {
                     {filtersOpen ? "Hide Filters" : "Filters"}
                 </button>
             </div>
+
             <div className="flex min-w-0 flex-col gap-5 md:flex-row md:gap-6">
                 <aside className={`${filtersOpen ? "block" : "hidden"} w-full min-w-0 rounded-lg border border-gray-200 p-4 sm:p-5 md:block md:w-64 md:shrink-0`}>
                     <div className="flex items-center justify-between">
                         <h2 className="text-lg font-bold">Filters</h2>
+
                         <button
                             type="button"
                             onClick={() => {
@@ -209,15 +259,23 @@ function ProductListing() {
                             Clear All
                         </button>
                     </div>
+
                     <div className="mt-6 border-t border-gray-200 pt-5">
                         <div className="mb-4 flex items-center justify-between">
                             <h3 className="font-bold text-gray-800">Category</h3>
+
                             {showAllCategories && (
-                                <button type="button" onClick={() => setShowAllCategories(false)} className="text-xl text-gray-500 hover:text-blue-500" aria-label="Collapse categories">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowAllCategories(false)}
+                                    className="text-xl text-gray-500 hover:text-blue-500"
+                                    aria-label="Collapse categories"
+                                >
                                     <i className="fa-solid fa-xmark"></i>
                                 </button>
                             )}
                         </div>
+
                         <div className={`space-y-3 ${showAllCategories ? "max-h-64 overflow-y-auto pr-2" : ""}`}>
                             {visibleCategories.slice(0, showAllCategories ? visibleCategories.length : 8).map((category) => (
                                 <label key={category} className="flex items-start gap-3 text-sm text-gray-700">
@@ -238,21 +296,34 @@ function ProductListing() {
                                 </label>
                             ))}
                         </div>
+
                         {!showAllCategories && visibleCategories.length > 8 && (
-                            <button type="button" onClick={() => setShowAllCategories(true)} className="mt-4 text-sm font-medium text-blue-500 hover:text-blue-700">
+                            <button
+                                type="button"
+                                onClick={() => setShowAllCategories(true)}
+                                className="mt-4 text-sm font-medium text-blue-500 hover:text-blue-700"
+                            >
                                 +{visibleCategories.length - 8} more
                             </button>
                         )}
                     </div>
+
                     <div className="mt-6 border-t border-gray-200 pt-5">
                         <div className="mb-4 flex items-center justify-between">
                             <h3 className="font-bold text-gray-800">Brand</h3>
+
                             {showAllBrands && (
-                                <button type="button" onClick={() => setShowAllBrands(false)} className="text-xl text-gray-500 hover:text-blue-500" aria-label="Collapse brands">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowAllBrands(false)}
+                                    className="text-xl text-gray-500 hover:text-blue-500"
+                                    aria-label="Collapse brands"
+                                >
                                     <i className="fa-solid fa-xmark"></i>
                                 </button>
                             )}
                         </div>
+
                         <div className={`space-y-3 ${showAllBrands ? "max-h-64 overflow-y-auto pr-2" : ""}`}>
                             {visibleBrands.slice(0, showAllBrands ? visibleBrands.length : 8).map((brand) => (
                                 <label key={brand} className="flex items-start gap-3 text-sm text-gray-700">
@@ -273,16 +344,24 @@ function ProductListing() {
                                 </label>
                             ))}
                         </div>
+
                         {!showAllBrands && visibleBrands.length > 8 && (
-                            <button type="button" onClick={() => setShowAllBrands(true)} className="mt-4 text-sm font-medium text-blue-500 hover:text-blue-700">
+                            <button
+                                type="button"
+                                onClick={() => setShowAllBrands(true)}
+                                className="mt-4 text-sm font-medium text-blue-500 hover:text-blue-700"
+                            >
                                 +{visibleBrands.length - 8} more
                             </button>
                         )}
                     </div>
+
                     <div className="mt-6 border-t border-gray-200 pt-5">
                         <h3 className="mb-5 font-bold text-gray-800">PRICE</h3>
+
                         <div className="relative flex h-5 items-center">
                             <div className="absolute h-1 w-full rounded-full bg-gray-200"></div>
+
                             <div
                                 className="absolute h-1 rounded-full bg-blue-500"
                                 style={{
@@ -290,6 +369,7 @@ function ProductListing() {
                                     right: `${100 - ((priceMax - minPrice) / (maxPrice - minPrice || 1)) * 100}%`
                                 }}
                             ></div>
+
                             <input
                                 type="range"
                                 min={minPrice}
@@ -297,6 +377,7 @@ function ProductListing() {
                                 value={priceMin}
                                 onChange={(e) => {
                                     const value = Number(e.target.value);
+
                                     if (value <= priceMax) {
                                         setPriceMin(value);
                                         setCurrentPage(1);
@@ -305,6 +386,7 @@ function ProductListing() {
                                 className="price-slider"
                                 aria-label="Minimum price"
                             />
+
                             <input
                                 type="range"
                                 min={minPrice}
@@ -312,6 +394,7 @@ function ProductListing() {
                                 value={priceMax}
                                 onChange={(e) => {
                                     const value = Number(e.target.value);
+
                                     if (value >= priceMin) {
                                         setPriceMax(value);
                                         setCurrentPage(1);
@@ -321,11 +404,13 @@ function ProductListing() {
                                 aria-label="Maximum price"
                             />
                         </div>
+
                         <p className="mt-4 break-words text-sm font-semibold text-gray-800">
-                            ${priceMin.toLocaleString("en-US")} - ${priceMax.toLocaleString("en-US")}
+                            {formatPrice(priceMin, "INR")} - {formatPrice(priceMax, "INR")}
                         </p>
                     </div>
                 </aside>
+
                 <div className="min-w-0 flex-1">
                     <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-6">
                         {isFiltering || isPageLoading ? (
@@ -341,6 +426,7 @@ function ProductListing() {
                             ))
                         )}
                     </div>
+
                     {totalPages > 1 && (
                         <div className="mt-10 flex min-h-[40px] flex-wrap items-center justify-center gap-2">
                             <button
@@ -352,6 +438,7 @@ function ProductListing() {
                                 <i className="fa-solid fa-chevron-left sm:mr-2"></i>
                                 <span className="hidden sm:inline">Previous</span>
                             </button>
+
                             {getPageNumbers().map((page, index) =>
                                 page === "..." ? (
                                     <span key={`dots-${index}`} className="px-1 py-2 text-gray-500 sm:px-2">...</span>
@@ -367,6 +454,7 @@ function ProductListing() {
                                     </button>
                                 )
                             )}
+
                             <button
                                 type="button"
                                 onClick={() => gotToPage(currentPage + 1)}

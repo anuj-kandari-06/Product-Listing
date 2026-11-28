@@ -9,7 +9,7 @@ const orderSchema = new mongoose.Schema(
         items : [
             {
                 productId :{
-                    type:Number,
+                    type:String,
                     required:true,
                 },
                 title :{
