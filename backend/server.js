@@ -9,7 +9,7 @@ import session from "express-session";
 import MongoStore from "connect-mongo";
 import Order from "./Order.js";
 import adminMiddleware from "./middleware/adminMiddleware.js";
-import Product from "./Product.js";
+import Product, { ProductCounter } from "./Product.js";
 
 dotenv.config();
 
@@ -298,6 +298,53 @@ app.get("/api/admin/products", adminMiddleware, async (req, res) => {
     }
 });
 
+app.post("/api/admin/products/generate-ids", adminMiddleware, async (req, res) => {
+    try {
+        const allProducts = await Product.find().select("title productId");
+
+        console.log("ALL PRODUCTS:", allProducts);
+        const products = await Product.find({
+            $or: [
+                {
+                    productId: {
+                        $exists: false
+                    }
+                },
+                { productId: null },
+                { productId: "" }
+            ]
+        }).sort({ createdAt: 1 });
+        const counter = await ProductCounter.findOne({
+            _id: "productId"
+        });
+        let seq = counter?.seq || 0;
+        for (const product of products) {
+            seq++;
+            product.productId = `PRD-${String(seq).padStart(6, "0")}`;
+            await product.save();
+        }
+        await
+            ProductCounter.findOneAndUpdate(
+                { _id: "productId" },
+                { $set: { seq } },
+                {
+                    upsert: true,
+                    returnDocument: "after"
+                }
+            );
+        res.status(200).json({
+            message: "Product IDs generated Successfully",
+            count: products.length,
+            products
+        });
+    } catch (error) {
+        console.error("Generate Product IDs Error:", error);
+        res.status(500).json({
+            message: error.message
+        });
+    }
+});
+
 app.get("/api/products", async (req, res) => {
     try {
         const products = await Product.find().sort({ createdAt: -1 });
@@ -355,7 +402,7 @@ app.put("/api/admin/products/:id", adminMiddleware, async (req, res) => {
             req.params.id,
             req.body,
             {
-                new: true,
+                returnDocument: "after",
                 runValidators: true
             }
         );
@@ -453,7 +500,7 @@ app.put("/api/cart-wishlist", async (req, res) => {
         const user = await User.findByIdAndUpdate(
             req.session.userId,
             { $set: updateData },
-            { new: true, runValidators: true }
+            { returnDocument: "after", runValidators: true }
         ).select("cartItems wishlistItems");
 
         if (!user) {

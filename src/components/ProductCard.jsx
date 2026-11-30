@@ -1,9 +1,16 @@
 import "./ProductCard.css";
 import { formatPrice } from "../Utils/Currency";
+import { Link } from "react-router-dom";
 
 function ProductCard({ product }) {
+    const slug = product.title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+
     return (
-        <div className="group h-full border border-gray-200 rounded-xl p-4 shadow-sm hover:-translate-y-1 hover:shadow-lg transition text-center">
+        <Link to={`/products/${slug}`}
+            className="group h-full border border-gray-200 rounded-xl p-4 shadow-sm hover:-translate-y-1 hover:shadow-lg transition text-center">
             <div className="relative group/image">
                 <img
                     src={product.thumbnail}
@@ -22,13 +29,18 @@ function ProductCard({ product }) {
                 <h3 className="absolute inset-0 flex items-center justify-center text-lg font-semibold text-gray-800 group-hover:hidden">
                     {product.title}
                 </h3>
-                <a
-                    href={`/products/${product.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`}
-                    className="absolute inset-0 flex items-center justify-center border border-gray-200 rounded-md text-blue-600 font-semibold opacity-0 group-hover:opacity-100 transition"
-                >
+
+                <div className="absolute inset-0 flex items-center justify-center border border-gray-200 rounded-md text-blue-600 font-semibold opacity-0 group-hover:opacity-100 transition">
                     VIEW PRODUCT
-                </a>
+                </div>
+                {product.productId && (
+                    <p className="mt-3 text-sm text-gray-500">
+                        <span className="font-semibold">Part #:</span>{" "}
+                        {product.productId}
+                    </p>
+                )}
             </div>
+
             <p className="mt-3">
                 <span className="font-medium">Price:</span>{" "}
                 <span className="font-bold text-blue-600">
@@ -44,7 +56,7 @@ function ProductCard({ product }) {
                 <span className="font-black">Category:</span>{" "}
                 {product.category}
             </p>
-        </div>
+        </Link>
     );
 }
 export default ProductCard;

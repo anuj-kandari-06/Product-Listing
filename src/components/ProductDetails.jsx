@@ -32,11 +32,13 @@ function ProductDetails() {
 
                 const dummyProducts = dummyData.products || [];
                 const mongoProducts = mongoData.products || [];
+              
 
                 const createSlug = (title) => title.toLowerCase()
-                    .replace(/[^a-z0-9]+/g, "-")
-                    .replace(/(^-|-$)/g, "");
+                    .replace(/[^a-z0-9]+/g, "_")
+                    .replace(/(^_+|_+$)/g, "");
 
+                    
                 let product = mongoProducts.find(
                     (item) => createSlug(item.title) === slug
                 );
