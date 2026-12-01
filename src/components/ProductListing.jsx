@@ -240,8 +240,8 @@ function ProductListing() {
                 </button>
             </div>
 
-            <div className="flex min-w-0 flex-col gap-5 md:flex-row md:gap-6">
-                <aside className={`${filtersOpen ? "block" : "hidden"} w-full min-w-0 rounded-lg border border-gray-200 p-4 sm:p-5 md:block md:w-64 md:shrink-0`}>
+            <div className="flex min-w-0 flex-col gap-5 md:flex-row md:items-start md:gap-6">
+                <aside className={`${filtersOpen ? "block" : "hidden"} h-fit w-full min-w-0 self-start rounded-lg border border-gray-200 p-4 sm:p-5 md:block md:w-64 md:shrink-0`}>
                     <div className="flex items-center justify-between">
                         <h2 className="text-lg font-bold">Filters</h2>
 
@@ -471,4 +471,5 @@ function ProductListing() {
         </div>
     );
 }
+
 export default ProductListing;

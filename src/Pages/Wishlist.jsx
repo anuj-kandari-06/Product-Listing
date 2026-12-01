@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../Context/CartContext";
+import { formatPrice } from "../Utils/Currency";
 
 function Wishlist() {
     const { wishlistItems, toggleWishlist, addToCart } = useCart();
@@ -23,15 +24,15 @@ function Wishlist() {
             ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
                     {wishlistItems.map((product) => (
-                        <div key={product.id} className="min-w-0 rounded-lg border bg-white p-3 sm:p-4">
-                            <img src={product.thumbnail} alt={product.title} className="h-36 w-full object-contain sm:h-48" />
+                        <div key={product.id || product._id} className="min-w-0 rounded-lg border bg-white p-3 sm:p-4">
+                            <img src={product.thumbnail || product.images?.[0]} alt={product.title} className="h-36 w-full object-contain sm:h-48" />
 
                             <h2 className="mt-3 break-words font-semibold text-sm sm:text-base">
                                 {product.title}
                             </h2>
 
                             <p className="mt-2 font-bold text-base sm:text-lg">
-                                ${product.price}
+                                {formatPrice(product.price, product.currency || "INR")}
                             </p>
 
                             <button type="button" onClick={() => toggleWishlist(product)} className="mt-3 w-full rounded-lg border border-pink-500 px-3 py-2 text-sm sm:text-base text-pink-600 transition hover:bg-pink-50">

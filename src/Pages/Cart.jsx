@@ -1,16 +1,35 @@
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../Context/CartContext";
-import { formatPrice } from "../Utils/Currency";
+import { formatPrice, USD_TO_INR } from "../Utils/Currency";
 
 function Cart() {
-    const { cartItems, addToCart, removeFromCart, decreaseQuantity, deleteFromCart } = useCart();
+    const { cartItems, addToCart, removeFromCart, decreaseQuantity } = useCart();
     const navigate = useNavigate();
-    const totalItems = cartItems.reduce((total, item) => total + item.quantity, 0);
-    const totalPrice = cartItems.reduce((total, item) => total + item.price * item.quantity, 0);
+
+    const getPriceInINR = (product) => {
+        return product.currency === "USD"
+            ? product.price * USD_TO_INR
+            : product.price;
+    };
+
+    const totalItems = cartItems.reduce(
+        (total, item) => total + (item.quantity || 1),
+        0
+    );
+
+    const totalPrice = cartItems.reduce(
+        (total, item) => total + getPriceInINR(item) * (item.quantity || 1),
+        0
+    );
+
     const totalOriginalPrice = cartItems.reduce((total, item) => {
         const discount = item.discountPercentage || 0;
-        const originalPrice = discount > 0 ? item.price / (1 - discount / 100) : item.price;
-        return total + originalPrice * item.quantity;
+        const price = getPriceInINR(item);
+        const originalPrice = discount > 0
+            ? price / (1 - discount / 100)
+            : price;
+
+        return total + originalPrice * (item.quantity || 1);
     }, 0);
 
     const totalDiscount = totalOriginalPrice - totalPrice;
@@ -46,13 +65,13 @@ function Cart() {
                             <div className="bg-white rounded-xl p-3 sm:p-5 shadow-md">
                                 {cartItems.map((product, index) => {
                                     const discount = product.discountPercentage || 0;
-                                    const currency = product.currency || "USD";
+                                    const currency = product.currency || "INR";
                                     const originalPrice = discount > 0
                                         ? product.price / (1 - discount / 100)
                                         : product.price;
 
                                     return (
-                                        <div key={product.id}>
+                                        <div key={product._id || product.id}>
                                             {index > 0 && (
                                                 <hr className="border-gray-200 my-5 sm:my-6" />
                                             )}
@@ -83,7 +102,6 @@ function Cart() {
                                                                 <span className="text-xs sm:text-sm text-gray-400 line-through">
                                                                     {formatPrice(originalPrice, currency)}
                                                                 </span>
-
                                                                 <span className="text-xs sm:text-sm text-orange-600 font-semibold">
                                                                     {discount.toFixed(0)}% OFF
                                                                 </span>
@@ -121,7 +139,7 @@ function Cart() {
 
                                                     <button
                                                         type="button"
-                                                        onClick={() => deleteFromCart ? deleteFromCart(product.id) : removeFromCart(product.id)}
+                                                        onClick={() => removeFromCart(product.id)}
                                                         className="text-sm font-semibold text-red-600 hover:text-red-800 mt-4"
                                                     >
                                                         REMOVE
@@ -145,7 +163,7 @@ function Cart() {
                                         Total MRP
                                     </span>
                                     <span className="shrink-0">
-                                        {formatPrice(totalOriginalPrice, "USD")}
+                                        {formatPrice(totalOriginalPrice, "INR")}
                                     </span>
                                 </div>
 
@@ -154,7 +172,7 @@ function Cart() {
                                         Discount on MRP
                                     </span>
                                     <span className="text-green-600 shrink-0">
-                                        -{formatPrice(totalDiscount, "USD")}
+                                        -{formatPrice(totalDiscount, "INR")}
                                     </span>
                                 </div>
 
@@ -171,7 +189,7 @@ function Cart() {
                             <div className="border-t mt-5 pt-5 flex justify-between gap-3 font-bold text-base">
                                 <span>Total Amount</span>
                                 <span className="shrink-0">
-                                    {formatPrice(totalPrice, "USD")}
+                                    {formatPrice(totalPrice, "INR")}
                                 </span>
                             </div>
 
@@ -193,4 +211,5 @@ function Cart() {
         </div>
     );
 }
+
 export default Cart;

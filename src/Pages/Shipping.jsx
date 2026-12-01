@@ -46,6 +46,12 @@ function Shipping() {
         e.preventDefault();
         if (placingOrder) return;
 
+        if (cartItems.length === 0) {
+            alert("Your cart is empty");
+            navigate("/cart");
+            return;
+        }
+
         setPlacingOrder(true);
 
         const formData = new FormData(e.currentTarget);
@@ -65,6 +71,7 @@ function Shipping() {
             price: item.currency === "USD"
                 ? Number(item.price) * USD_TO_INR
                 : Number(item.price),
+            currency: "INR",
             quantity: Number(item.quantity),
             thumbnail: item.thumbnail || item.images?.[0] || ""
         }));
@@ -173,4 +180,5 @@ function Shipping() {
         </div>
     );
 }
+
 export default Shipping;

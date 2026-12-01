@@ -18,7 +18,11 @@ const productSchema = new mongoose.Schema(
             sparse: true,
             // immutable: true
         },
-
+        dummyJsonId: {
+            type: Number,
+            unique: true,
+            sparse: true,
+        },
         title: {
             type: String,
             required: true,
@@ -57,19 +61,19 @@ const productSchema = new mongoose.Schema(
 );
 
 productSchema.pre("save", async function () {
-if(!this.productId){
-    const counter = await ProductCounter.findOneAndUpdate(
-        { _id: "productId" },
-        { $inc: { seq:1}},
-        {
-            returnDocument:"after",
-            upsert : true
-        }
-    );
-    this.productId = `PRD-${String(counter.seq).padStart(6, "0")}`;
-}    
+    if (!this.productId) {
+        const counter = await ProductCounter.findOneAndUpdate(
+            { _id: "productId" },
+            { $inc: { seq: 1 } },
+            {
+                returnDocument: "after",
+                upsert: true
+            }
+        );
+        this.productId = `PRD-${String(counter.seq).padStart(6, "0")}`;
+    }
 });
 
 const Product = mongoose.model("Product", productSchema);
-export {ProductCounter};
+export { ProductCounter };
 export default Product;

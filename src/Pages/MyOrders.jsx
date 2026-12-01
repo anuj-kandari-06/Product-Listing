@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { formatPrice } from "../Utils/Currency";
+import { formatPrice, USD_TO_INR } from "../Utils/Currency";
 
 function MyOrders() {
     const [orders, setOrders] = useState([]);
@@ -25,7 +25,7 @@ function MyOrders() {
                 }
 
                 if (!response.ok) throw new Error(data.message || "Unable to fetch orders");
-                setOrders(data.orders || []);
+                setOrders(Array.isArray(data.orders) ? data.orders : []);
             } catch (error) {
                 console.error("Orders error:", error);
                 setError(error.message);
@@ -36,6 +36,11 @@ function MyOrders() {
 
         fetchOrders();
     }, [navigate]);
+
+    const getPriceInINR = (item) => {
+        const price = Number(item.price) || 0;
+        return item.currency === "USD" ? price * USD_TO_INR : price;
+    };
 
     if (loading) {
         return (
@@ -102,7 +107,7 @@ function MyOrders() {
                                                 <h3 className="font-semibold text-gray-800">{item.title}</h3>
                                                 <p className="mt-1 text-sm text-gray-500">Quantity: {item.quantity}</p>
                                                 <p className="mt-1 font-medium text-gray-800">
-                                                    {formatPrice(Number(item.price) || 0, "INR")}
+                                                    {formatPrice(getPriceInINR(item), "INR")}
                                                 </p>
                                             </div>
                                         </div>
@@ -140,4 +145,5 @@ function MyOrders() {
         </div>
     );
 }
+
 export default MyOrders;
