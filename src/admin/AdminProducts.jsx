@@ -172,12 +172,7 @@ function AdminProducts() {
     useEffect(() => {
         const fetchProducts = async () => {
             try {
-                const [
-                    dummyResponse,
-                    mongoResponse,
-                    categoryResponse
-                ] = await Promise.all([
-                    fetch("https://dummyjson.com/products?limit=0"),
+                const [mongoResponse, categoryResponse] = await Promise.all([
                     fetch("http://localhost:5000/api/admin/products", {
                         credentials: "include"
                     }),
@@ -186,13 +181,8 @@ function AdminProducts() {
                     })
                 ]);
 
-                const dummyData = await dummyResponse.json();
                 const mongoData = await mongoResponse.json();
                 const categoryData = await categoryResponse.json();
-
-                if (!dummyResponse.ok) {
-                    throw new Error("Unable to fetch DummyJSON products");
-                }
 
                 if (!mongoResponse.ok) {
                     throw new Error(
@@ -207,11 +197,7 @@ function AdminProducts() {
                 }
 
                 setCategories(categoryData.categories || []);
-
-                setProducts([
-                    ...(mongoData.products || []),
-                    ...(dummyData.products || [])
-                ]);
+                setProducts(mongoData.products || []);
             } catch (error) {
                 console.error("Error fetching products:", error);
             } finally {
@@ -283,11 +269,10 @@ function AdminProducts() {
                     <tbody>
                         {filteredProducts.length > 0 ? (
                             filteredProducts.map(product => {
-                                const productId =
-                                    product.productId || product._id || product.id;
+                                const productId = product.productId || product._id;
 
                                 return (
-                                    <tr key={product._id || product.id} className="border-t">
+                                    <tr key={product._id} className="border-t">
                                         <td className="p-4">
                                             <div className="flex items-center gap-3 min-w-53">
                                                 <img
@@ -326,40 +311,33 @@ function AdminProducts() {
                                         <td className="p-4 capitalize">
                                             {product.category}
                                         </td>
+
                                         <td className="p-4">
-                                            {formatPrice(
-                                                product.price,
-                                                product._id ? "INR" : "USD"
-                                            )}
+                                            {formatPrice(product.price, "INR")}
                                         </td>
+
                                         <td className="p-4">
                                             {product.stock ?? product.stockQuantity ?? "—"}
                                         </td>
 
                                         <td className="p-4">
-                                            {product._id ? (
-                                                <div className="flex items-center gap-2">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleEdit(product)}
-                                                        className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-2 rounded-md text-sm"
-                                                    >
-                                                        Edit
-                                                    </button>
+                                            <div className="flex items-center gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleEdit(product)}
+                                                    className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-2 rounded-md text-sm"
+                                                >
+                                                    Edit
+                                                </button>
 
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleDelete(product._id)}
-                                                        className="bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-md text-sm"
-                                                    >
-                                                        Delete
-                                                    </button>
-                                                </div>
-                                            ) : (
-                                                <span className="text-gray-400 text-sm">
-                                                    External
-                                                </span>
-                                            )}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDelete(product._id)}
+                                                    className="bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-md text-sm"
+                                                >
+                                                    Delete
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 );

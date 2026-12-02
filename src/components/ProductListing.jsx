@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import ProductCard from "./ProductCard";
 import { Helmet } from "react-helmet-async";
 import { useSearchParams } from "react-router-dom";
-import { formatPrice, USD_TO_INR } from "../Utils/Currency";
+import { formatPrice } from "../Utils/Currency";
 
 function ProductListing() {
     const [Products, setProducts] = useState([]);
@@ -24,45 +24,34 @@ function ProductListing() {
         const page = Number(SearchParams.get("page")) || 1;
         return Math.max(1, page);
     });
+
     const productsPerPage = 12;
     const [isFiltering, setIsFiltering] = useState(false);
 
     const getPriceInINR = (product) => {
-        return product.currency === "USD"
-            ? product.price * USD_TO_INR
-            : product.price;
+        return Number(product.price) || 0;
     };
 
     useEffect(() => {
         const fetchProducts = async () => {
             try {
-                const [dummyResponse, mongoResponse] = await Promise.all([
-                    fetch("https://dummyjson.com/products?limit=0"),
-                    fetch("http://localhost:5000/api/products")
-                ]);
+                const response = await fetch(
+                    "http://localhost:5000/api/products"
+                );
 
-                let dummyProducts = [];
-                let mongoProducts = [];
-
-                if (dummyResponse.ok) {
-                    const dummyData = await dummyResponse.json();
-                    dummyProducts = (dummyData.products || []).map((product) => ({
-                        ...product,
-                        currency: "USD"
-                    }));
+                if (!response.ok) {
+                    throw new Error("Unable to fetch products from MongoDB");
                 }
 
-                if (mongoResponse.ok) {
-                    const mongoData = await mongoResponse.json();
-                    mongoProducts = (mongoData.products || []).map((product) => ({
-                        ...product,
-                        id: product._id,
-                        rating: product.rating || 0,
-                        currency: "INR"
-                    }));
-                }
+                const data = await response.json();
 
-                const allProducts = [...mongoProducts, ...dummyProducts];
+                const allProducts = (data.products || []).map((product) => ({
+                    ...product,
+                    id: product._id,
+                    rating: product.rating || 0,
+                    currency: "INR"
+                }));
+
                 setProducts(allProducts);
 
                 if (allProducts.length > 0) {
@@ -93,6 +82,7 @@ function ProductListing() {
 
     useEffect(() => {
         setIsFiltering(true);
+
         const timer = setTimeout(() => {
             setIsFiltering(false);
         }, 500);
@@ -211,6 +201,7 @@ function ProductListing() {
             <div className="mb-5 flex justify-center sm:mb-6">
                 <div className="relative w-full max-w-lg">
                     <i className="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
+
                     <input
                         type="text"
                         placeholder="Search Product....."
@@ -292,7 +283,10 @@ function ProductListing() {
                                         }}
                                         className="mt-1 shrink-0 accent-blue-500"
                                     />
-                                    <span className="capitalize break-words">{category.replace("-", " ")}</span>
+
+                                    <span className="capitalize break-words">
+                                        {category.replace("-", " ")}
+                                    </span>
                                 </label>
                             ))}
                         </div>
@@ -340,6 +334,7 @@ function ProductListing() {
                                         }}
                                         className="mt-1 shrink-0 accent-blue-500"
                                     />
+
                                     <span className="break-words">{brand}</span>
                                 </label>
                             ))}
@@ -358,6 +353,56 @@ function ProductListing() {
 
                     <div className="mt-6 border-t border-gray-200 pt-5">
                         <h3 className="mb-5 font-bold text-gray-800">PRICE</h3>
+
+                        <div className="mb-4 grid grid-cols-2 gap-3">
+                            <div>
+                                <label className="mb-1 block text-xs text-gray-600">
+                                    Min Price
+                                </label>
+
+                                <input
+                                    type="number"
+                                    value={priceMin}
+                                    min={minPrice}
+                                    max={priceMax}
+                                    onChange={(e) => {
+                                        if (e.target.value === "") return;
+
+                                        const value = Number(e.target.value);
+
+                                        if (value >= minPrice && value <= priceMax) {
+                                            setPriceMin(value);
+                                            setCurrentPage(1);
+                                        }
+                                    }}
+                                    className="w-full min-w-0 rounded-md border border-gray-300 px-2 py-2 text-sm outline-none focus:border-blue-500"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="mb-1 block text-xs text-gray-600">
+                                    Max Price
+                                </label>
+
+                                <input
+                                    type="number"
+                                    value={priceMax}
+                                    min={priceMin}
+                                    max={maxPrice}
+                                    onChange={(e) => {
+                                        if (e.target.value === "") return;
+
+                                        const value = Number(e.target.value);
+
+                                        if (value >= priceMin && value <= maxPrice) {
+                                            setPriceMax(value);
+                                            setCurrentPage(1);
+                                        }
+                                    }}
+                                    className="w-full min-w-0 rounded-md border border-gray-300 px-2 py-2 text-sm outline-none focus:border-blue-500"
+                                />
+                            </div>
+                        </div>
 
                         <div className="relative flex h-5 items-center">
                             <div className="absolute h-1 w-full rounded-full bg-gray-200"></div>
@@ -416,10 +461,14 @@ function ProductListing() {
                         {isFiltering || isPageLoading ? (
                             <div className="col-span-full flex h-[400px] flex-col items-center justify-center">
                                 <i className="fa-solid fa-spinner fa-spin text-3xl text-blue-600"></i>
-                                <p className="mt-3 font-medium text-gray-600">Loading Products....</p>
+                                <p className="mt-3 font-medium text-gray-600">
+                                    Loading Products....
+                                </p>
                             </div>
                         ) : filteredProducts.length === 0 ? (
-                            <p className="col-span-full mt-8 text-center text-gray-500">No Products found.</p>
+                            <p className="col-span-full mt-8 text-center text-gray-500">
+                                No Products found.
+                            </p>
                         ) : (
                             currentProducts.map((product) => (
                                 <ProductCard key={product.id} product={product} />
@@ -441,7 +490,9 @@ function ProductListing() {
 
                             {getPageNumbers().map((page, index) =>
                                 page === "..." ? (
-                                    <span key={`dots-${index}`} className="px-1 py-2 text-gray-500 sm:px-2">...</span>
+                                    <span key={`dots-${index}`} className="px-1 py-2 text-gray-500 sm:px-2">
+                                        ...
+                                    </span>
                                 ) : (
                                     <button
                                         type="button"
