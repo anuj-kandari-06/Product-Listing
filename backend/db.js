@@ -1,11 +1,21 @@
 import mongoose from "mongoose";
+
+let connectionPromise;
 async function connectDB() {
+    if (mongoose.connection.readyState === 1) return;
+
+    if (!connectionPromise) {
+        connectionPromise = mongoose.connect(process.env.MONGO_URI);
+    }
+
     try {
-        await mongoose.connect(process.env.MONGO_URI);
-        console.log("MongoDB connected Successfully !");
+        await connectionPromise;
+        console.log("MongoDB connected Successfully!");
     } catch (error) {
-        console.error("MongoDB connection faild:", error.message);
-        process.exit(1);
+        connectionPromise = null;
+        console.error("MongoDB connection failed:", error.message);
+        throw error;
     }
 }
+
 export default connectDB;

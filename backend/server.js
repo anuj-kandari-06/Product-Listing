@@ -1131,14 +1131,11 @@ app.get("/api/my-orders", async (req, res) => {
     }
 });
 
-const PORT = 5000;
+app.use(async(req, res, next)=>{
+    try{
+        await connectDB();
+        next();
+    }catch (error) { res.status(500).json({ message : "Database connection failed"}); }
+});
+export default app;
 
-async function startServer() {
-    await connectDB();
-
-    app.listen(PORT, () => {
-        console.log(`Server running at http://localhost:${PORT}`);
-    });
-}
-
-startServer();
